@@ -1,0 +1,63 @@
+/*
+  Two-servo gripper control over Serial
+  -------------------------------------
+  a = go to SETPOINT_A (open)
+  b = go to SETPOINT_B (closed)
+
+  Wiring:
+    Servo 1 signal -> Arduino pin 5
+    Servo 2 signal -> Arduino pin 3
+    Servo power (red)    -> external supply at the servo's rated voltage
+    Servo ground (black) -> supply GND AND Arduino GND (shared ground)
+
+  Serial Monitor: 9600 baud, any line-ending setting.
+*/
+
+#include <Servo.h>
+
+Servo myServo;    // pin 5
+Servo myServo1;   // pin 3
+
+const int SERVO_PIN  = 5;
+const int SERVO1_PIN = 3;
+
+// ---- Set points (degrees, 0-180) ----
+const int SETPOINT_A = 10;    // open / home
+const int SETPOINT_B = 140;   // closed
+
+// Pulse range in microseconds. Remove the two extra arguments in
+// attach() below to use the library default (544-2400).
+const int PULSE_MIN = 900;
+const int PULSE_MAX = 2100;
+
+void setup() {
+  Serial.begin(9600);
+
+  // Home to a known state: write the target BEFORE attach so the
+  // servos don't jump to 90 first.
+  myServo.write(SETPOINT_A);
+  myServo1.write(SETPOINT_A);
+  myServo.attach(SERVO_PIN, PULSE_MIN, PULSE_MAX);
+  myServo1.attach(SERVO1_PIN, PULSE_MIN, PULSE_MAX);
+  delay(1000);   // give the servos time to arrive
+
+  Serial.println(F("Homed. Ready. a = open, b = close"));
+}
+
+void loop() {
+  if (Serial.available() > 0) {
+    char c = Serial.read();
+
+    if (c == 'a' || c == 'A') {
+      myServo.write(SETPOINT_A);
+      myServo1.write(SETPOINT_A);
+      Serial.println(F("Open"));
+    } else if (c == 'b' || c == 'B') {
+      myServo.write(SETPOINT_B);
+      myServo1.write(SETPOINT_B);
+      Serial.println(F("Closed"));
+    }
+    // any other character (including newline) is ignored
+  }
+}
+
